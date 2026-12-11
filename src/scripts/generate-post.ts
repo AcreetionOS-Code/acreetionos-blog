@@ -21,6 +21,15 @@ const ANGLES = [
 
 const BILLING_ERROR_PATTERN = /\b(error:\s*)?(insufficient balance|insufficient funds|balance exhausted|quota exceeded)\b/i
 
+/**
+ * Budget for the `opencode run` call. This is an LLM round trip, not a local
+ * command: across 30 scheduled runs it has completed in 29-114s, while 12 runs
+ * were killed at exactly the old 120s budget (the slowest success, 114s, had
+ * 2s left). 300s gives that worst case 2.6x headroom while still failing loudly
+ * if the provider hangs outright rather than merely being slow.
+ */
+const OPENCODE_TIMEOUT_MS = 300_000
+
 function slugify(text: string): string {
   return text
     .toLowerCase()
@@ -63,7 +72,7 @@ function runOpencode(prompt: string): string {
         HOME: home,
         OPENCODE_NO_TELEMETRY: '1',
       },
-      timeout: 120_000,
+      timeout: OPENCODE_TIMEOUT_MS,
       stdio: ['pipe', 'pipe', 'pipe'],
       shell: true,
     })
