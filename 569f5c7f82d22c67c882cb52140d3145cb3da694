@@ -1,0 +1,17 @@
+The push step pointed origin at github.com/spivanatalie64/acreetionos-blog.git,
+which does not exist (404 unauthenticated, no fork under that account either).
+Every run reaching this step died with "repository not found" / exit 128.
+
+All 30 runs of generate-post.yml have failed and no auto-generated post has
+ever landed -- the newest post in src/content/posts is dated 2026-06-20, while
+18 successfully generated posts were discarded with the runner.
+
+Path corrected to AcreetionOS-Code/acreetionos-blog.git. Kept GH_PAT instead of
+switching to the built-in GITHUB_TOKEN on purpose: Deploy (Pages) and Mirror to
+GitLab both trigger on push to main, and a GITHUB_TOKEN push fires no other
+workflow, so the token swap would silently stop publishing.
+
+Known unknown: whether GH_PAT can reach the org repo. The 404 only proves it
+cannot reach the path it was given; the first green scheduled run is the test.
+
+Fixes #2.
