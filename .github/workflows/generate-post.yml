@@ -30,7 +30,11 @@ jobs:
         run: |
           git config user.name "blog-bot"
           git config user.email "bot@acreetionos.org"
-          git remote set-url origin https://x-access-token:${{ secrets.GH_PAT }}@github.com/spivanatalie64/acreetionos-blog.git
+          # Push with GH_PAT rather than the built-in GITHUB_TOKEN on purpose:
+          # Deploy (GitHub Pages) and Mirror to GitLab both trigger on push to
+          # main, and a GITHUB_TOKEN push fires no other workflow. The repo lives
+          # in the org -- the old spivanatalie64 path 404'd and lost every post.
+          git remote set-url origin https://x-access-token:${{ secrets.GH_PAT }}@github.com/AcreetionOS-Code/acreetionos-blog.git
           git add src/content/posts/
           git diff --staged --quiet || git commit -m "Auto-generate blog post"
           git push
