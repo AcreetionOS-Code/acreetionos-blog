@@ -16,15 +16,15 @@ jobs:
 
       - name: Trigger GitHub Pages certificate issuance
         run: |
-          gh api repos/spivanatalie64/acreetionos-blog/pages -X PUT \
-            -f cname='blog.natalie.acreetionos.org'
+          gh api repos/${{ github.repository }}/pages -X PUT \
+            -f cname='blog.acreetionos.org'
         env:
-          GH_TOKEN: ${{ secrets.GH_PAT }}
+          GH_TOKEN: ${{ github.token }}
 
       - name: Wait for certificate to be issued
         run: |
           for i in $(seq 1 90); do
-            state=$(gh api repos/spivanatalie64/acreetionos-blog/pages \
+            state=$(gh api repos/${{ github.repository }}/pages \
               --jq '.https_certificate?.state // "null"')
             echo "[$i/90] Certificate: $state"
             if [ "$state" = "approved" ]; then
@@ -36,7 +36,7 @@ jobs:
           echo "✗ Timed out waiting for certificate"
           exit 1
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
 
       - name: Verify HTTPS is live
         run: |
