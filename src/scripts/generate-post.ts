@@ -19,7 +19,7 @@ const ANGLES = [
   'security or privacy aspects with current upstream CVEs',
 ]
 
-const BILLING_ERROR_PATTERN = /\b(error:\s*)?(insufficient balance|insufficient funds|balance exhausted|quota exceeded)\b/i
+const BILLING_ERROR_PATTERN = /\b(error:\s*)?(insufficient balance|insufficient funds|balance exhausted|quota exceeded|free usage limit reached)\b/i
 
 /**
  * Budget for the `opencode run` call. This is an LLM round trip, not a local
