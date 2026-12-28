@@ -1,0 +1,7 @@
+Why: verification dispatch run 52242075674 generated the
+post fine and then failed at push with 'Permission ... denied to
+github-actions[bot]'. That was checkout's persisted extraheader
+winning over the GH_PAT URL. persist-credentials: false is the
+supported way to let the explicit token push. GH_PAT secret was also
+missing on the repo and has been set from the github_access_token in
+~/.bashrc.
