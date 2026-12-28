@@ -1,0 +1,11 @@
+Why: opencode 2.x stores credentials in the SQLite
+credential table and no longer imports a hand-written auth.json, so the
+generate step had been running unauthenticated since the CLI upgrade.
+OPENCODE_API_KEY is the supported non-interactive path (verified on
+2.6.7 with a clean XDG_DATA_HOME: it shows as an 'environment'
+connection and opencode run answers). The OpenCode Go subscription on
+the old key has ended (403 EntitlementError), so the workflow uses the
+OpenCode Console service key and the free deepseek-v4.1-flash-free model
+— no credits billed, ~9s response, full script run produced a post in
+43s. Refusing to start without the key keeps a missing secret from
+silently burning the free tier again.
