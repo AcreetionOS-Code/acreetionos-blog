@@ -1,6 +1,5 @@
 import { execSync } from 'node:child_process'
 import { writeFile, mkdir } from 'node:fs/promises'
-import { mkdirSync, writeFileSync, chmodSync, rmSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { homedir } from 'node:os'
@@ -30,6 +29,14 @@ const BILLING_ERROR_PATTERN = /\b(error:\s*)?(insufficient balance|insufficient 
  */
 const OPENCODE_TIMEOUT_MS = 300_000
 
+/**
+ * Pin the model. The default was `opencode/big-pickle` on an anonymous free
+ * tier, which is what ran into "Free usage limit reached". This one is a free
+ * model on the OpenCode account instead, so it bills no credits and answers in
+ * seconds — plenty for a 3-5 paragraph blog post.
+ */
+const OPENCODE_MODEL = 'opencode/deepseek-v4.1-flash-free'
+
 function slugify(text: string): string {
   return text
     .toLowerCase()
@@ -40,51 +47,46 @@ function slugify(text: string): string {
 
 /**
  * Run opencode CLI with a prompt and return the output.
- * Reads OPENCODE_AUTH_JSON from env to set up credentials securely.
  *
- * opencode looks for auth in $HOME/.local/share/opencode/auth.json by default.
- * We write the file directly to that path with 0600 perms, then wipe it after.
+ * opencode v2 keeps credentials in the SQLite credential table and ignores a
+ * hand-written ~/.local/share/opencode/auth.json — the old code wrote that file
+ * and every CI run went out anonymous, straight into the free-tier limit
+ * ("Free usage limit reached" on every 2026-12-22+ run). v2's supported
+ * non-interactive path is an environment connection: OPENCODE_API_KEY is read
+ * from the process env and shows up as an `environment` provider in
+ * `opencode auth list`, no file on disk to write and wipe.
  */
 function runOpencode(prompt: string): string {
   // Allow explicit override, then try common npm global locations
   // opencode is installed by the workflow and added to PATH
   const opencodeBin = process.env.OPENCODE_BIN || 'opencode'
-  const authJson = process.env.OPENCODE_AUTH_JSON
+  const apiKey = process.env.OPENCODE_API_KEY
   const home = homedir()
-  const opencodeDataDir = join(home, '.local', 'share', 'opencode')
-  const authFile = join(opencodeDataDir, 'auth.json')
-  let wroteAuth = false
 
-  try {
-    if (authJson) {
-      // Write auth.json to the exact path opencode expects
-      mkdirSync(opencodeDataDir, { recursive: true, mode: 0o700 })
-      writeFileSync(authFile, authJson, { encoding: 'utf-8' })
-      chmodSync(authFile, 0o600)
-      wroteAuth = true
-    }
+  // Fail loudly instead of letting opencode fall back to the free tier where
+  // the only symptom is a late "Free usage limit reached" and no blog post.
+  if (!apiKey) {
+    throw new Error('OPENCODE_API_KEY is not set: refusing to run opencode unauthenticated (free tier limit)')
+  }
 
-    const result = execSync(`${opencodeBin} run ${JSON.stringify(prompt)}`, {
+  const result = execSync(
+    `${opencodeBin} run --model ${OPENCODE_MODEL} ${JSON.stringify(prompt)}`,
+    {
       encoding: 'utf-8',
       maxBuffer: 50 * 1024 * 1024,
       env: {
         ...process.env,
         HOME: home,
+        OPENCODE_API_KEY: apiKey,
         OPENCODE_NO_TELEMETRY: '1',
       },
       timeout: OPENCODE_TIMEOUT_MS,
       stdio: ['pipe', 'pipe', 'pipe'],
       shell: true,
-    })
+    },
+  )
 
-    return result.trim()
-  } finally {
-    // Wipe credentials from disk the moment we're done
-    // Only remove the auth file itself — never touch the rest of the dir
-    if (wroteAuth) {
-      try { rmSync(authFile, { force: true }) } catch { /* best-effort */ }
-    }
-  }
+  return result.trim()
 }
 
 async function main() {

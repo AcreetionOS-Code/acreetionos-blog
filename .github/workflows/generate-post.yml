@@ -10,6 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Don't leave an http.extraheader with GITHUB_TOKEN in the git config:
+          # it overrides the GH_PAT in the remote URL below, so the push goes
+          # out as github-actions[bot], which is read-only in this org (403 on
+          # run 52241815987). With no persisted credential the URL token wins.
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -23,8 +29,11 @@ jobs:
       - name: Generate blog post
         run: npx tsx src/scripts/generate-post.ts
         env:
-          # Auth JSON for opencode-go provider — stored as a single encrypted secret
-          OPENCODE_AUTH_JSON: ${{ secrets.OPENCODE_AUTH_JSON }}
+          # opencode v2 reads credentials from the SQLite table or the process
+          # env, not a written auth.json. OPENCODE_API_KEY is the OpenCode
+          # Console service key as an environment connection; OPENCODE_AUTH_JSON
+          # was inert and every scheduled run went out anonymous.
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           CONTENT_PROMPT: ${{ secrets.CONTENT_PROMPT }}
       - name: Commit and push
         run: |
