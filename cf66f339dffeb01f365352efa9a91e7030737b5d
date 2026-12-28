@@ -1,0 +1,14 @@
+The 120s execSync budget was killing the `opencode run` call mid-generation.
+Measured across all 30 runs of generate-post.yml: 18 completions took 29-114s
+and 12 died at exactly 120s, so the limit was never safe -- the slowest success
+finished 2s before it, and the last 4 runs all timed out.
+
+120s -> 300s, which is 2.6x the worst observed success. Deliberately no retry
+and no swallowed error: if the provider hangs outright the workflow should
+still go red rather than silently skip a day of posts.
+
+Verified locally by running the real script against a fake opencode that sleeps
+150s: completed in 152s and wrote the post, where the old budget would have
+thrown ETIMEDOUT.
+
+Fixes #3.
