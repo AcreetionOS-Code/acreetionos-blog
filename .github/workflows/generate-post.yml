@@ -10,6 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Don't leave an http.extraheader with GITHUB_TOKEN in the git config:
+          # it overrides the GH_PAT in the remote URL below, so the push goes
+          # out as github-actions[bot], which is read-only in this org (403 on
+          # run 52241815987). With no persisted credential the URL token wins.
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
